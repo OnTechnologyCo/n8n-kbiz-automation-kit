@@ -1,0 +1,369 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-Biz n8n AI 자동화 키트 v1.0 — 대화형 세팅 가이드 &amp; .env 생성기</title>
+  <meta name="description" content="한국 비즈니스(네이버 뉴스 API, 조달청 나라장터 G2B, B2B 견적·부가세, 스마트스토어/쿠팡 리뷰 VOC, 주간 CEO KPI)용 n8n AI 자동화 템플릿 키트 및 무료 대화형 .env 생성기" />
+  <meta property="og:title" content="K-Biz n8n AI 자동화 키트 v1.0 — 무료 .env 생성기 & 워크플로 가이드" />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"K-Biz n8n AI Automation Kit","applicationCategory":"BusinessApplication","operatingSystem":"Web, Windows, macOS, Linux","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --panel-alt: #1a2542;
+      --border: #2a3960;
+      --text: #eef2ff;
+      --muted: #9aa9cc;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Pretendard', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #162347 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 24px 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    h1 { margin: 8px 0 4px; font-size: 26px; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .lang-btn {
+      background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 600;
+    }
+    .lang-btn:hover { border-color: var(--accent); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 18px; }
+    .tab {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .tab.active { background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; border-color: transparent; }
+    .panel { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 24px; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tier { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .tier.std { background: rgba(52, 211, 153, 0.18); color: var(--ok); }
+    .tier.dlx { background: rgba(251, 191, 36, 0.18); color: var(--warn); }
+    .card h3 { margin: 0; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .meta-row { font-size: 12px; color: #cbd5e1; background: rgba(11, 16, 32, 0.55); padding: 8px 10px; border-radius: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cbd5e1; font-weight: 600; }
+    input {
+      background: #0b1020; color: var(--text); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 10px; font-size: 13px;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+    .btn {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; border: none;
+      padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .btn.secondary { background: var(--panel-alt); border: 1px solid var(--border); color: var(--text); }
+    pre {
+      background: #070b16; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      overflow-x: auto; font-size: 12.5px; color: #bae6fd; margin: 0;
+    }
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 12px;
+      font-size: 14px;
+    }
+    .check-item input { width: 18px; height: 18px; margin-top: 2px; }
+    .progress-bar { height: 10px; background: #0b1020; border-radius: 999px; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #38bdf8); transition: width 0.2s; }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: #065f46; color: #ecfdf5;
+      padding: 12px 18px; border-radius: 12px; font-weight: 700; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .notice {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13px;
+      background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: #a7f3d0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <span class="badge">v1.0.0 · 100% OFFLINE LOCAL TOOL</span>
+        <h1 id="hdrTitle">K-Biz n8n AI 자동화 키트 — 대화형 세팅 가이드</h1>
+        <p class="sub" id="hdrSub">네이버 뉴스 · 조달청 나라장터(G2B) · B2B 견적/CS · 쇼핑몰 리뷰 VOC · 주간 CEO KPI 5종 올인원 번들</p>
+      </div>
+      <button type="button" class="lang-btn" id="langToggle">EN / 한국어</button>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="workflows" id="tabWorkflows">1. 워크플로 5종 카탈로그</button>
+      <button type="button" class="tab" data-tab="envgen" id="tabEnv">.env 환경변수 자동 생성기</button>
+      <button type="button" class="tab" data-tab="checklist" id="tabCheck">3. 5분 설치 체크리스트</button>
+    </div>
+
+    <section class="panel active" id="panel-workflows">
+      <div class="grid" id="workflowGrid"></div>
+    </section>
+
+    <section class="panel" id="panel-envgen">
+      <p class="sub" id="envDesc" style="margin-bottom:16px;">아래 입력값은 사용자의 브라우저 메모리에서만 처리되며 외부 서버로 절대 전송되지 않습니다.</p>
+      <div class="form-grid">
+        <label>N8N_PORT <input id="inPort" value="5678" /></label>
+        <label>WEBHOOK_URL <input id="inWebhook" value="http://localhost:5678/" /></label>
+        <label>NAVER_CLIENT_ID <input id="inNaverId" placeholder="네이버 개발자센터 Client ID" /></label>
+        <label>NAVER_CLIENT_SECRET <input id="inNaverSecret" type="password" placeholder="네이버 개발자센터 Client Secret" /></label>
+        <label>DATA_GO_KR_SERVICE_KEY <input id="inG2bKey" type="password" placeholder="공공데이터포털 나라장터 서비스키" /></label>
+        <label>OPENAI_API_KEY <input id="inOpenAi" type="password" placeholder="OpenAI API Key (gpt-4o-mini)" /></label>
+        <label>TELEGRAM_BOT_TOKEN <input id="inTgToken" type="password" placeholder="BotFather 토큰" /></label>
+        <label>TELEGRAM_CHAT_ID <input id="inTgChat" placeholder="수신할 텔레그램 Chat ID" /></label>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="btnCopyEnv">📋 .env 복사하기</button>
+        <button type="button" class="btn secondary" id="btnDownloadEnv">💾 .env 파일 다운로드</button>
+      </div>
+      <pre id="envPreview"></pre>
+      <div class="notice" id="envSecurityNote">보안 안내: 생성된 .env 파일은 docker/.env 경로에 저장하고 GitHub 등 공개 저장소에 절대 업로드하지 마세요.</div>
+    </section>
+
+    <section class="panel" id="panel-checklist">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="checkTitle">설치 진행률</strong>
+        <span id="checkCounter">0 / 6 (0%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="checklist" id="checklistBox"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">복사 완료</div>
+
+  <script>
+    const DATA = {
+      ko: {
+        hdrTitle: 'K-Biz n8n AI 자동화 키트 — 대화형 세팅 가이드',
+        hdrSub: '네이버 뉴스 · 조달청 나라장터(G2B) · B2B 견적/CS · 쇼핑몰 리뷰 VOC · 주간 CEO KPI 5종 올인원 번들',
+        tabWorkflows: '1. 워크플로 5종 카탈로그',
+        tabEnv: '2. .env 환경변수 자동 생성기',
+        tabCheck: '3. 5분 설치 체크리스트',
+        envDesc: '아래 입력값은 사용자의 브라우저 메모리에서만 처리되며 외부 서버로 절대 전송되지 않습니다.',
+        envSecurityNote: '보안 안내: 생성된 .env 파일은 docker/.env 경로에 저장하고 GitHub 등 공개 저장소에 절대 업로드하지 마세요.',
+        checkTitle: '설치 진행률',
+        btnCopy: '📋 .env 복사하기',
+        btnDownload: '💾 .env 파일 다운로드',
+        workflows: [
+          { tier: 'Standard', code: '01', file: '01-naver-news-competitor-briefing.json', title: '네이버 뉴스 경쟁사 AI 일일 브리핑', trigger: '평일 08:00 KST', desc: '네이버 뉴스 Open API 수집 → 24시간 필터·중복제거 → AI 3줄 요약·액션 → 텔레그램 발송', keys: 'NAVER_CLIENT_ID, NAVER_CLIENT_SECRET, OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Standard', code: '02', file: '02-g2b-bid-radar-ai.json', title: '조달청 나라장터(G2B) 공공입찰 AI 레이더', trigger: '평일 09:00·14:00 KST', desc: '나라장터 용역 입찰공고 수집 → 업종·예산 필터 → AI 적합도 0~100 채점 → 70점+ 텔레그램 경보', keys: 'DATA_GO_KR_SERVICE_KEY, OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Standard', code: '03', file: '03-inquiry-quote-cs-triage-agent.json', title: 'B2B 견적·CS 문의 AI 자동 분류 & 견적 산출', trigger: 'Webhook POST /kbiz-inquiry', desc: '문의 접수 → 단가표 기반 공급가/VAT 10% 자동 계산 → AI 분류·회신 초안 → 긴급/300만+ 경보', keys: 'OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Deluxe', code: '04', file: '04-smartstore-coupang-review-sentiment-alert.json', title: '스마트스토어·쿠팡 리뷰 VOC 클레임 경보', trigger: 'Webhook POST /kbiz-review-voc', desc: '리뷰 접수 → 3점 이하·부정 키워드 감지 → AI 원인 태깅·공식 사과 초안 → 텔레그램 즉시 경보', keys: 'OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Deluxe', code: '05', file: '05-weekly-ceo-kpi-report-generator.json', title: '매주 월요일 08:30 대표자 주간 KPI 리포트', trigger: '매주 월 08:30 KST', desc: '매출·ROAS·문의 전환율 전주 대비 계산 → AI CFO 전략 코멘터리 → 텔레그램 경영 브리핑', keys: 'OPENAI_API_KEY, TELEGRAM_*' }
+        ],
+        steps: [
+          '1단계: 네이버 개발자센터(검색 API) 및 공공데이터포털(나라장터 입찰공고정보서비스) 무료 API 키 발급',
+          '2단계: 텔레그램 @BotFather에서 봇 생성 후 Bot Token 및 @userinfobot으로 Chat ID 확인',
+          '3단계: 위 [.env 환경변수 자동 생성기] 탭에서 키 입력 후 .env 파일 다운로드 → docker/ 폴더에 저장',
+          '4단계: Windows(start-kbiz-n8n.bat) 또는 macOS/Linux(./start-kbiz-n8n.sh) 실행 후 http://localhost:5678 접속',
+          '5단계: n8n 우측 상단 메뉴(⋮) → Import from File로 workflows/*.json 파일 5종 불러오기',
+          '6단계: 각 워크플로 Sticky Note 안내에 따라 키워드·단가표 수정 후 Active 스위치 ON'
+        ]
+      },
+      en: {
+        hdrTitle: 'K-Biz n8n AI Automation Kit — Interactive Setup Guide',
+        hdrSub: 'All-in-One Korean Business Bundle: Naver News · Korea G2B Bids · B2B Quote/CS · E-Commerce VOC · Weekly CEO KPI',
+        tabWorkflows: '1. 5 Workflows Catalog',
+        tabEnv: '2. Offline .env Generator',
+        tabCheck: '3. 5-Min Setup Checklist',
+        envDesc: 'All values stay strictly in your browser memory and are never transmitted to any external server.',
+        envSecurityNote: 'Security: Save the generated .env file inside docker/.env and never commit it to public repositories.',
+        checkTitle: 'Setup Progress',
+        btnCopy: '📋 Copy .env',
+        btnDownload: '💾 Download .env',
+        workflows: [
+          { tier: 'Standard', code: '01', file: '01-naver-news-competitor-briefing.json', title: 'Naver News Competitor AI Daily Briefing', trigger: 'Weekdays 08:00 KST', desc: 'Fetches Naver News API → 24h filter & dedupe → AI 3-line executive brief → Telegram', keys: 'NAVER_CLIENT_ID, NAVER_CLIENT_SECRET, OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Standard', code: '02', file: '02-g2b-bid-radar-ai.json', title: 'Korea G2B Public Bid AI Radar & Fit Scorer', trigger: 'Weekdays 09:00 & 14:00 KST', desc: 'Fetches Data.go.kr G2B bids → keyword/budget filter → AI 0-100 fit score → Telegram alert (70+)', keys: 'DATA_GO_KR_SERVICE_KEY, OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Standard', code: '03', file: '03-inquiry-quote-cs-triage-agent.json', title: 'B2B Inquiry & Quote CS Triage AI Agent', trigger: 'Webhook POST /kbiz-inquiry', desc: 'Normalizes inquiry → calculates supply + 10% VAT → AI triage & Korean reply draft → urgent alert', keys: 'OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Deluxe', code: '04', file: '04-smartstore-coupang-review-sentiment-alert.json', title: 'E-Commerce Review VOC Claim Guard', trigger: 'Webhook POST /kbiz-review-voc', desc: 'Detects <=3-star & claim keywords → AI root-cause tag & apology draft → instant Telegram alert', keys: 'OPENAI_API_KEY, TELEGRAM_*' },
+          { tier: 'Deluxe', code: '05', file: '05-weekly-ceo-kpi-report-generator.json', title: 'Weekly CEO KPI Executive Report', trigger: 'Monday 08:30 KST', desc: 'Computes WoW revenue, ROAS & conversion → AI CFO commentary → Telegram weekly briefing', keys: 'OPENAI_API_KEY, TELEGRAM_*' }
+        ],
+        steps: [
+          'Step 1: Obtain free API keys from Naver Developers (Search API) & Data.go.kr (G2B BidPublicInfoService)',
+          'Step 2: Create a Telegram bot via @BotFather and get your Chat ID via @userinfobot',
+          'Step 3: Fill keys in the [Offline .env Generator] tab, download .env, and place it in docker/',
+          'Step 4: Run start-kbiz-n8n.bat (Windows) or ./start-kbiz-n8n.sh (macOS/Linux) and open http://localhost:5678',
+          'Step 5: Import workflows/*.json via n8n menu (⋮) → Import from File',
+          'Step 6: Customize keywords & rate card per Sticky Note instructions, then toggle Active ON'
+        ]
+      }
+    };
+
+    let lang = 'ko';
+    const checkedState = [false, false, false, false, false, false];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function buildEnvText() {
+      const v = (id, fallback) => (document.getElementById(id).value || '').trim() || fallback;
+      return [
+        '# Generated by K-Biz n8n AI Automation Kit Setup Guide (100% Local)',
+        `N8N_PORT=${v('inPort', '5678')}`,
+        'GENERIC_TIMEZONE=Asia/Seoul',
+        'N8N_HOST=localhost',
+        'N8N_PROTOCOL=http',
+        `WEBHOOK_URL=${v('inWebhook', 'http://localhost:5678/')}`,
+        `NAVER_CLIENT_ID=${v('inNaverId', 'your_naver_client_id_here')}`,
+        `NAVER_CLIENT_SECRET=${v('inNaverSecret', 'your_naver_client_secret_here')}`,
+        `DATA_GO_KR_SERVICE_KEY=${v('inG2bKey', 'your_data_go_kr_service_key_here')}`,
+        `OPENAI_API_KEY=${v('inOpenAi', 'your_openai_api_key_here')}`,
+        `TELEGRAM_BOT_TOKEN=${v('inTgToken', 'your_telegram_bot_token_here')}`,
+        `TELEGRAM_CHAT_ID=${v('inTgChat', 'your_telegram_chat_id_here')}`
+      ].join('\n');
+    }
+
+    function renderWorkflows() {
+      const grid = document.getElementById('workflowGrid');
+      grid.textContent = '';
+      for (const wf of DATA[lang].workflows) {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        const code = document.createElement('strong');
+        code.textContent = `K-Biz ${wf.code}`;
+        const tier = document.createElement('span');
+        tier.className = `tier ${wf.tier === 'Standard' ? 'std' : 'dlx'}`;
+        tier.textContent = wf.tier;
+        top.appendChild(code);
+        top.appendChild(tier);
+
+        const h3 = document.createElement('h3');
+        h3.textContent = wf.title;
+
+        const p = document.createElement('p');
+        p.textContent = wf.desc;
+
+        const m1 = document.createElement('div');
+        m1.className = 'meta-row';
+        m1.textContent = `Trigger: ${wf.trigger} | File: workflows/${wf.file}`;
+
+        const m2 = document.createElement('div');
+        m2.className = 'meta-row';
+        m2.textContent = `Env: ${wf.keys}`;
+
+        card.append(top, h3, p, m1, m2);
+        grid.appendChild(card);
+      }
+    }
+
+    function updateProgress() {
+      const done = checkedState.filter(Boolean).length;
+      const pct = Math.round((done / checkedState.length) * 100);
+      document.getElementById('checkCounter').textContent = `${done} / ${checkedState.length} (${pct}%)`;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+    }
+
+    function renderChecklist() {
+      const box = document.getElementById('checklistBox');
+      box.textContent = '';
+      DATA[lang].steps.forEach((txt, idx) => {
+        const row = document.createElement('label');
+        row.className = 'check-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = checkedState[idx];
+        cb.addEventListener('change', () => {
+          checkedState[idx] = cb.checked;
+          updateProgress();
+        });
+        const span = document.createElement('span');
+        span.textContent = txt;
+        row.append(cb, span);
+        box.appendChild(row);
+      });
+      updateProgress();
+    }
+
+    function renderAll() {
+      const t = DATA[lang];
+      document.getElementById('hdrTitle').textContent = t.hdrTitle;
+      document.getElementById('hdrSub').textContent = t.hdrSub;
+      document.getElementById('tabWorkflows').textContent = t.tabWorkflows;
+      document.getElementById('tabEnv').textContent = t.tabEnv;
+      document.getElementById('tabCheck').textContent = t.tabCheck;
+      document.getElementById('envDesc').textContent = t.envDesc;
+      document.getElementById('envSecurityNote').textContent = t.envSecurityNote;
+      document.getElementById('checkTitle').textContent = t.checkTitle;
+      document.getElementById('btnCopyEnv').textContent = t.btnCopy;
+      document.getElementById('btnDownloadEnv').textContent = t.btnDownload;
+      document.getElementById('envPreview').textContent = buildEnvText();
+      renderWorkflows();
+      renderChecklist();
+    }
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    document.getElementById('langToggle').addEventListener('click', () => {
+      lang = lang === 'ko' ? 'en' : 'ko';
+      renderAll();
+    });
+
+    ['inPort', 'inWebhook', 'inNaverId', 'inNaverSecret', 'inG2bKey', 'inOpenAi', 'inTgToken', 'inTgChat'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.getElementById('envPreview').textContent = buildEnvText();
+      });
+    });
+
+    document.getElementById('btnCopyEnv').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildEnvText());
+        showToast(lang === 'ko' ? '.env 내용이 복사되었습니다!' : '.env copied to clipboard!');
+      } catch {
+        showToast(lang === 'ko' ? '복사 완료 (미리보기 확인)' : 'Ready to copy from preview');
+      }
+    });
+
+    document.getElementById('btnDownloadEnv').addEventListener('click', () => {
+      const blob = new Blob([buildEnvText()], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kbiz-n8n.env';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(lang === 'ko' ? 'kbiz-n8n.env 다운로드 시작!' : 'Downloading kbiz-n8n.env!');
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
+

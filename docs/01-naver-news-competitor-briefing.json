@@ -1,0 +1,313 @@
+{
+  "name": "K-Biz 01 — Naver News Competitor AI Briefing (Telegram + Google Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## K-Biz 01: 네이버 뉴스 경쟁사·키워드 AI 일일 브리핑\n\n### 필수 환경변수 / 자격증명\n1. `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` (네이버 개발자센터 무료 발급)\n2. `OPENAI_API_KEY` (또는 Gemini OpenAI 호환 엔드포인트)\n3. `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID`\n4. Google Sheets OAuth2 (선택: 아카이브 시트 ID 입력)\n\n### 사용법\n- `Config (Keywords)` 노드에서 모니터링 키워드 3~5개를 수정하세요.\n- 매일 오전 08:00(KST) 자동 실행됩니다.",
+        "height": 300,
+        "width": 440,
+        "color": 4
+      },
+      "id": "a1000001-0001-4000-8000-000000000001",
+      "name": "Setup Guide (Sticky Note)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000002",
+      "name": "Daily 08:00 KST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 모니터링할 키워드 목록을 수정하세요 (최대 10개 권장)\nconst keywords = [\n  'AI 에이전트',\n  '스마트스토어 수수료',\n  '공공데이터 AI'\n];\nreturn keywords.map((keyword) => ({\n  json: {\n    keyword,\n    display: 10,\n    sort: 'date'\n  }\n}));"
+      },
+      "id": "a1000001-0001-4000-8000-000000000003",
+      "name": "Config (Keywords)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://openapi.naver.com/v1/search/news.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.keyword }}"
+            },
+            {
+              "name": "display",
+              "value": "={{ $json.display }}"
+            },
+            {
+              "name": "sort",
+              "value": "={{ $json.sort }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Naver-Client-Id",
+              "value": "={{ $env.NAVER_CLIENT_ID }}"
+            },
+            {
+              "name": "X-Naver-Client-Secret",
+              "value": "={{ $env.NAVER_CLIENT_SECRET }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000004",
+      "name": "Fetch Naver News API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// HTML 태그 제거 + 최근 24시간 필터 + URL/제목 기준 중복 제거\nconst stripHtml = (s = '') => s.replace(/<[^>]*>/g, '').replace(/&quot;/g, '\"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();\nconst cutoff = Date.now() - 24 * 60 * 60 * 1000;\nconst seen = new Set();\nconst articles = [];\n\nfor (const item of $input.all()) {\n  const list = Array.isArray(item.json?.items) ? item.json.items : [];\n  for (const a of list) {\n    const pubMs = Date.parse(a.pubDate || '');\n    if (!Number.isNaN(pubMs) && pubMs < cutoff) continue;\n    const title = stripHtml(a.title);\n    const link = a.originallink || a.link || '';\n    const key = title.toLowerCase().slice(0, 40);\n    if (!title || seen.has(key)) continue;\n    seen.add(key);\n    articles.push({\n      title,\n      description: stripHtml(a.description),\n      link,\n      pubDate: a.pubDate || ''\n    });\n  }\n}\n\nreturn [{\n  json: {\n    dateKst: new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }),\n    articleCount: articles.length,\n    articles: articles.slice(0, 15),\n    promptPayload: articles.slice(0, 15).map((a, i) => `${i + 1}. [${a.title}] ${a.description} (${a.link})`).join('\\n')\n  }\n}];"
+      },
+      "id": "a1000001-0001-4000-8000-000000000005",
+      "name": "Dedupe & Filter Last 24h",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-articles",
+              "leftValue": "={{ $json.articleCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000006",
+      "name": "Has New Articles?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.OPENAI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, messages: [{ role: 'system', content: '당신은 한국 B2B 전략 리서치 애널리스트입니다. 제공된 최신 뉴스 목록을 분석해 (1) 핵심 이슈 3줄 요약, (2) 경쟁사/시장 시그널(호재/위험), (3) 오늘 실행할 비즈니스 액션 2가지를 텔레그램용 간결한 한국어 마크다운으로 작성하세요.' }, { role: 'user', content: '날짜: ' + $json.dateKst + '\\n기사 목록:\\n' + $json.promptPayload }] }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000007",
+      "name": "AI Executive Briefing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst briefing = resp?.choices?.[0]?.message?.content || '요약 생성 실패';\nconst meta = $('Dedupe & Filter Last 24h').first().json;\nconst header = `📰 [K-Biz 일일 브리핑] ${meta.dateKst} (신규 기사 ${meta.articleCount}건)\\n\\n`;\nreturn [{\n  json: {\n    dateKst: meta.dateKst,\n    articleCount: meta.articleCount,\n    telegramText: (header + briefing).slice(0, 3900),\n    briefing\n  }\n}];"
+      },
+      "id": "a1000001-0001-4000-8000-000000000008",
+      "name": "Format Telegram Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $env.TELEGRAM_CHAT_ID, text: $json.telegramText, disable_web_page_preview: true }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1000001-0001-4000-8000-000000000009",
+      "name": "Send Telegram Briefing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 08:00 KST Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config (Keywords)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config (Keywords)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Naver News API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Naver News API": {
+      "main": [
+        [
+          {
+            "node": "Dedupe & Filter Last 24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe & Filter Last 24h": {
+      "main": [
+        [
+          {
+            "node": "Has New Articles?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has New Articles?": {
+      "main": [
+        [
+          {
+            "node": "AI Executive Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "AI Executive Briefing": {
+      "main": [
+        [
+          {
+            "node": "Format Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "kbiz-n8n-kit-v1"
+  },
+  "tags": [
+    {
+      "name": "korea"
+    },
+    {
+      "name": "naver"
+    },
+    {
+      "name": "ai-briefing"
+    }
+  ]
+}

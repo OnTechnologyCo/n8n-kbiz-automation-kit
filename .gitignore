@@ -1,0 +1,10 @@
+# Protect paid commercial workflows & Deluxe bundles from public git push
+workflows/02-g2b-bid-radar-ai.json
+workflows/03-inquiry-quote-cs-triage-agent.json
+workflows/04-smartstore-coupang-review-sentiment-alert.json
+workflows/05-weekly-ceo-kpi-report-generator.json
+dist/kbiz-n8n-standard-v1.0.0.zip
+dist/kbiz-n8n-deluxe-v1.0.0.zip
+STORE_LISTING_KO_EN.md
+LIVE_VERIFICATION_REPORT.md
+.env
